@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Librería — Spring Boot + JPA</title>
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 20px; background: #f4f6f9; color: #1f2937; }
+        .container { max-width: 1100px; margin: auto; background: #fff; padding: 24px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+        h1 { margin-top: 0; color: #1e3a8a; }
+        .tabs { display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 2px solid #e5e7eb; padding-bottom: 10px; flex-wrap: wrap; }
+        .tab-btn { padding: 8px 16px; border: none; background: #e5e7eb; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        .tab-btn.active { background: #1e3a8a; color: #fff; }
+        .section { display: none; }
+        .section.active { display: block; }
+        form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px; padding: 16px; background: #f9fafb; border-radius: 8px; border: 1px solid #e5e7eb; }
+        input, select, textarea { padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; width: 100%; box-sizing: border-box; }
+        button[type="submit"], .btn-sec { padding: 8px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        button[type="submit"] { background: #2563eb; color: #fff; }
+        .btn-del { background: #dc2626; color: #fff; padding: 4px 10px; border: none; border-radius: 4px; cursor: pointer; }
+        .btn-edit { background: #f59e0b; color: #fff; padding: 4px 10px; border: none; border-radius: 4px; cursor: pointer; margin-right: 4px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #e5e7eb; padding: 8px 10px; text-align: left; }
+        th { background: #f3f4f6; }
+        #msg { padding: 10px; border-radius: 6px; margin-bottom: 12px; display: none; }
+        .ok { background: #dcfce7; color: #166534; }
+        .err { background: #fee2e2; color: #991b1b; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Sistema de Gestión de Librería</h1>
+    <div id="msg"></div>
+    <div class="tabs">
+        <button class="tab-btn active" onclick="showTab('autores', this)">Autores (1:1 / 1:N)</button>
+        <button class="tab-btn" onclick="showTab('perfiles', this)">Perfiles (1:1)</button>
+        <button class="tab-btn" onclick="showTab('categorias', this)">Categorías (N:M)</button>
+        <button class="tab-btn" onclick="showTab('libros', this)">Libros (N:1 / N:M)</button>
+    </div>
+
+    <!-- AUTORES -->
+    <div id="autores" class="section active">
+        <form id="form-autor">
+            <input type="hidden" id="autor-id">
+            <input id="autor-nombre" placeholder="Nombre *" required>
+            <input id="autor-apellido" placeholder="Apellido *" required>
+            <input id="autor-nacionalidad" placeholder="Nacionalidad">
+            <button type="submit">Guardar Autor</button>
+        </form>
+        <table>
+            <thead><tr><th>ID</th><th>Nombre</th><th>Apellido</th><th>Nacionalidad</th><th>Perfil ID</th><th># Libros</th><th>Acciones</th></tr></thead>
+            <tbody id="tb-autores"></tbody>
+        </table>
+    </div>
+
+    <!-- PERFILES -->
+    <div id="perfiles" class="section">
+        <form id="form-perfil">
+            <input type="hidden" id="perfil-id">
+            <select id="perfil-autorId" required></select>
+            <input id="perfil-correo" type="email" placeholder="Correo">
+            <input id="perfil-sitioWeb" placeholder="Sitio web">
+            <input id="perfil-biografia" placeholder="Biografía">
+            <button type="submit">Guardar Perfil</button>
+        </form>
+        <table>
+            <thead><tr><th>ID</th><th>Autor</th><th>Correo</th><th>Sitio Web</th><th>Biografía</th><th>Acciones</th></tr></thead>
+            <tbody id="tb-perfiles"></tbody>
+        </table>
+    </div>
+
+    <!-- CATEGORIAS -->
+    <div id="categorias" class="section">
+        <form id="form-categoria">
+            <input type="hidden" id="categoria-id">
+            <input id="categoria-nombre" placeholder="Nombre *" required>
+            <input id="categoria-descripcion" placeholder="Descripción">
+            <button type="submit">Guardar Categoría</button>
+        </form>
+        <table>
+            <thead><tr><th>ID</th><th>Nombre</th><th>Descripción</th><th># Libros</th><th>Acciones</th></tr></thead>
+            <tbody id="tb-categorias"></tbody>
+        </table>
+    </div>
+
+    <!-- LIBROS -->
+    <div id="libros" class="section">
+        <form id="form-libro">
+            <input type="hidden" id="libro-id">
+            <input id="libro-titulo" placeholder="Título *" required>
+            <input id="libro-isbn" placeholder="ISBN *" required>
+            <input id="libro-precio" type="number" step="0.01" placeholder="Precio *" required>
+            <input id="libro-anio" type="number" placeholder="Año publicación">
+            <select id="libro-autorId" required></select>
+            <select id="libro-categorias" multiple size="3" title="Ctrl/Cmd para seleccionar varias"></select>
+            <button type="submit">Guardar Libro</button>
+        </form>
+        <table>
+            <thead><tr><th>ID</th><th>Título</th><th>ISBN</th><th>Precio</th><th>Año</th><th>Autor</th><th>Categorías</th><th>Acciones</th></tr></thead>
+            <tbody id="tb-libros"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    const notify = (text, isErr = false) => {
+        const el = document.getElementById('msg');
+        el.textContent = text;
+        el.className = isErr ? 'err' : 'ok';
+        el.style.display = 'block';
+        setTimeout(() => el.style.display = 'none', 4000);
+    };
+
+    const api = async (url, opts = {}) => {
+        const res = await fetch(url, { headers: {'Content-Type': 'application/json'}, ...opts });
+        if (res.status === 204) return null;
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.mensaje || 'Error en la operación');
+        return data;
+    };
+
+    function showTab(id, btn) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        btn.classList.add('active');
+        loadAll();
+    }
+
+    async function loadAll() {
+        const [autores, perfiles, categorias, libros] = await Promise.all([
+            api('/api/autores'), api('/api/perfiles'), api('/api/categorias'), api('/api/libros')
+        ]);
+
+        document.getElementById('tb-autores').innerHTML = autores.map(a => `
+        <tr><td>${a.id}</td><td>${a.nombre}</td><td>${a.apellido}</td><td>${a.nacionalidad||''}</td>
+        <td>${a.perfilId||'-'}</td><td>${a.totalLibros}</td>
+        <td><button class="btn-edit" onclick='editAutor(${JSON.stringify(a)})'>Editar</button>
+        <button class="btn-del" onclick="del('/api/autores/${a.id}')">Eliminar</button></td></tr>`).join('');
+
+        const autorOpts = autores.map(a => `<option value="${a.id}">${a.id} - ${a.nombre} ${a.apellido}</option>`).join('');
+        document.getElementById('perfil-autorId').innerHTML = `<option value="">Seleccione Autor...</option>` + autorOpts;
+        document.getElementById('libro-autorId').innerHTML = `<option value="">Seleccione Autor...</option>` + autorOpts;
+
+        document.getElementById('tb-perfiles').innerHTML = perfiles.map(p => `
+        <tr><td>${p.id}</td><td>${p.autorNombreCompleto}</td><td>${p.correo||''}</td>
+        <td>${p.sitioWeb||''}</td><td>${p.biografia||''}</td>
+        <td><button class="btn-edit" onclick='editPerfil(${JSON.stringify(p)})'>Editar</button>
+        <button class="btn-del" onclick="del('/api/perfiles/${p.id}')">Eliminar</button></td></tr>`).join('');
+
+        document.getElementById('tb-categorias').innerHTML = categorias.map(c => `
+        <tr><td>${c.id}</td><td>${c.nombre}</td><td>${c.descripcion||''}</td><td>${c.totalLibros}</td>
+        <td><button class="btn-edit" onclick='editCategoria(${JSON.stringify(c)})'>Editar</button>
+        <button class="btn-del" onclick="del('/api/categorias/${c.id}')">Eliminar</button></td></tr>`).join('');
+
+        document.getElementById('libro-categorias').innerHTML = categorias.map(c =>
+            `<option value="${c.id}">${c.nombre}</option>`).join('');
+
+        document.getElementById('tb-libros').innerHTML = libros.map(l => `
+        <tr><td>${l.id}</td><td>${l.titulo}</td><td>${l.isbn}</td><td>$${l.precio}</td>
+        <td>${l.anioPublicacion||'-'}</td><td>${l.autorNombreCompleto}</td>
+        <td>${l.categoriaNombres.join(', ')}</td>
+        <td><button class="btn-edit" onclick='editLibro(${JSON.stringify(l)})'>Editar</button>
+        <button class="btn-del" onclick="del('/api/libros/${l.id}')">Eliminar</button></td></tr>`).join('');
+    }
+
+    async function del(url) {
+        if (!confirm('¿Eliminar este registro?')) return;
+        try { await api(url, { method: 'DELETE' }); notify('Eliminado correctamente'); loadAll(); }
+        catch (e) { notify(e.message, true); }
+    }
+
+    function editAutor(a) {
+        document.getElementById('autor-id').value = a.id;
+        document.getElementById('autor-nombre').value = a.nombre;
+        document.getElementById('autor-apellido').value = a.apellido;
+        document.getElementById('autor-nacionalidad').value = a.nacionalidad || '';
+    }
+    document.getElementById('form-autor').onsubmit = async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('autor-id').value;
+        const body = {
+            nombre: document.getElementById('autor-nombre').value,
+            apellido: document.getElementById('autor-apellido').value,
+            nacionalidad: document.getElementById('autor-nacionalidad').value
+        };
+        try {
+            await api(id ? `/api/autores/${id}` : '/api/autores', { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) });
+            e.target.reset(); document.getElementById('autor-id').value = '';
+            notify('Autor guardado'); loadAll();
+        } catch (err) { notify(err.message, true); }
+    };
+
+    function editPerfil(p) {
+        document.getElementById('perfil-id').value = p.id;
+        document.getElementById('perfil-autorId').value = p.autorId;
+        document.getElementById('perfil-correo').value = p.correo || '';
+        document.getElementById('perfil-sitioWeb').value = p.sitioWeb || '';
+        document.getElementById('perfil-biografia').value = p.biografia || '';
+    }
+    document.getElementById('form-perfil').onsubmit = async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('perfil-id').value;
+        const body = {
+            autorId: Number(document.getElementById('perfil-autorId').value),
+            correo: document.getElementById('perfil-correo').value,
+            sitioWeb: document.getElementById('perfil-sitioWeb').value,
+            biografia: document.getElementById('perfil-biografia').value
+        };
+        try {
+            await api(id ? `/api/perfiles/${id}` : '/api/perfiles', { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) });
+            e.target.reset(); document.getElementById('perfil-id').value = '';
+            notify('Perfil guardado'); loadAll();
+        } catch (err) { notify(err.message, true); }
+    };
+
+    function editCategoria(c) {
+        document.getElementById('categoria-id').value = c.id;
+        document.getElementById('categoria-nombre').value = c.nombre;
+        document.getElementById('categoria-descripcion').value = c.descripcion || '';
+    }
+    document.getElementById('form-categoria').onsubmit = async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('categoria-id').value;
+        const body = {
+            nombre: document.getElementById('categoria-nombre').value,
+            descripcion: document.getElementById('categoria-descripcion').value
+        };
+        try {
+            await api(id ? `/api/categorias/${id}` : '/api/categorias', { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) });
+            e.target.reset(); document.getElementById('categoria-id').value = '';
+            notify('Categoría guardada'); loadAll();
+        } catch (err) { notify(err.message, true); }
+    };
+
+    function editLibro(l) {
+        document.getElementById('libro-id').value = l.id;
+        document.getElementById('libro-titulo').value = l.titulo;
+        document.getElementById('libro-isbn').value = l.isbn;
+        document.getElementById('libro-precio').value = l.precio;
+        document.getElementById('libro-anio').value = l.anioPublicacion || '';
+        document.getElementById('libro-autorId').value = l.autorId;
+        Array.from(document.getElementById('libro-categorias').options).forEach(o => {
+            o.selected = l.categoriaIds.includes(Number(o.value));
+        });
+    }
+    document.getElementById('form-libro').onsubmit = async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('libro-id').value;
+        const catIds = Array.from(document.getElementById('libro-categorias').selectedOptions).map(o => Number(o.value));
+        const body = {
+            titulo: document.getElementById('libro-titulo').value,
+            isbn: document.getElementById('libro-isbn').value,
+            precio: Number(document.getElementById('libro-precio').value),
+            anioPublicacion: document.getElementById('libro-anio').value ? Number(document.getElementById('libro-anio').value) : null,
+            autorId: Number(document.getElementById('libro-autorId').value),
+            categoriaIds: catIds
+        };
+        try {
+            await api(id ? `/api/libros/${id}` : '/api/libros', { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) });
+            e.target.reset(); document.getElementById('libro-id').value = '';
+            notify('Libro guardado'); loadAll();
+        } catch (err) { notify(err.message, true); }
+    };
+
+    loadAll();
+</script>
+</body>
+</html>
